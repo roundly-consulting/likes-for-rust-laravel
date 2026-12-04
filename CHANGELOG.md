@@ -24,3 +24,18 @@ All notable changes to `likes-for-rust-laravel` are documented in this file. The
 - `LikesFake`, which still performs every write and records it for the `assert_*` helpers.
 - The `likes` migration, `Like` model and `LikeFactory`; ULID or UUID row keys with the
   `ulid-ids` / `uuid-ids` features.
+
+### Changed
+
+- `set_actor` / `clear_actor` are async and hold the actor for the current request, command or
+  job only; it no longer follows a request into its queued jobs (as in PHP). Outside an
+  application context they do nothing instead of panicking.
+- `LikeData` fields are private: build it with `LikeData::new`, read it with `actor()`,
+  `likeable()` and `reaction()`.
+- `likes_given()` / `likes_received()` return `Result` and refuse a non-integer key.
+- `Window::span()` returns `Option<Span>`.
+
+### Fixed
+
+- A trending window past what jiff holds (`LIKES_TRENDING_WINDOW="20000 years"`) no longer panics;
+  it counts every reaction as recent.

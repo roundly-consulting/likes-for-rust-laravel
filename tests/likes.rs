@@ -38,7 +38,7 @@ async fn an_unlike_soft_deletes_and_a_relike_restores_the_same_row(app: Applicat
     let post = create!(Post {}).await?;
 
     ada.like(&post, None).await?;
-    let id = ada.likes_given().first().await?.map(|like| like.id);
+    let id = ada.likes_given()?.first().await?.map(|like| like.id);
     assert!(!ada.unlike(&post, None).await?);
     assert!(!ada.unlike(&post, None).await?);
     assert_eq!(post.likes_count(None).await?, 0);
@@ -47,7 +47,7 @@ async fn an_unlike_soft_deletes_and_a_relike_restores_the_same_row(app: Applicat
     assert_eq!(removed, 1);
 
     ada.like(&post, None).await?;
-    assert_eq!(ada.likes_given().first().await?.map(|like| like.id), id);
+    assert_eq!(ada.likes_given()?.first().await?.map(|like| like.id), id);
     assert_eq!(Like::query().count().await?, 1);
     events.assert_dispatched_times::<Liked>(2);
     events.assert_dispatched_times::<Unliked>(1);
@@ -102,8 +102,8 @@ async fn likes_stay_on_their_own_model_type(app: Application) -> laravel::Result
 
     assert_eq!(post.likes_count(None).await?, 1);
     assert_eq!(comment.likes_count(None).await?, 0);
-    assert_eq!(post.likes_received().count().await?, 1);
-    assert_eq!(comment.likes_received().count().await?, 0);
+    assert_eq!(post.likes_received()?.count().await?, 1);
+    assert_eq!(comment.likes_received()?.count().await?, 0);
     Ok(())
 }
 
@@ -149,7 +149,7 @@ async fn the_context_actor_acts_when_none_is_named(app: Application) -> laravel:
     let ada = create!(Actor {}).await?;
     let post = create!(Post {}).await?;
 
-    set_actor(ModelRef::of(&ada));
+    set_actor(ModelRef::of(&ada)).await;
     assert!(likes().await?.like(LikeRequest::new(ModelRef::of(&post))).await?);
     assert!(post.is_liked_by(&ada, None).await?);
     assert_eq!(
@@ -157,7 +157,7 @@ async fn the_context_actor_acts_when_none_is_named(app: Application) -> laravel:
         Some("like")
     );
 
-    clear_actor();
+    clear_actor().await;
     assert_eq!(likes_for(&post).summary(None).await?.viewer_reaction, None);
     assert!(likes().await?.has(LikeRequest::new(ModelRef::of(&post))).await.is_err());
     Ok(())
@@ -223,7 +223,7 @@ async fn liked_items_lists_each_liked_model_once(app: Application) -> laravel::R
     let posts = ada.liked_items::<Post>(None)?.get().await?;
     assert_eq!(posts.iter().map(|post| post.id).collect::<Vec<_>>(), vec![first.id]);
     assert_eq!(ada.liked_items::<Comment>(None)?.count().await?, 1);
-    assert_eq!(ada.likes_given().count().await?, 2);
+    assert_eq!(ada.likes_given()?.count().await?, 2);
     Ok(())
 }
 
@@ -253,7 +253,7 @@ async fn the_like_model_reads_its_references(app: Application) -> laravel::Resul
     let post = create!(Post {}).await?;
     ada.like(&post, None).await?;
 
-    let Some(like) = post.likes_received().first().await? else {
+    let Some(like) = post.likes_received()?.first().await? else {
         panic!("a like");
     };
     assert_eq!(like.actor(), ModelRef::of(&ada));

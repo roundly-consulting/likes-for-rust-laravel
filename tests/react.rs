@@ -93,14 +93,14 @@ async fn another_reaction_switches_the_row_in_place(app: Application) -> laravel
     let _ = &app;
     let (ada, post) = setup().await?;
     ada.react(&post, None).await?;
-    let id = ada.likes_given().first().await?.map(|like| like.id);
+    let id = ada.likes_given()?.first().await?.map(|like| like.id);
     let events = fake();
 
     ada.switch_reaction(&post, Some("love")).await?;
 
     assert_eq!(active_types().await?, ["love"]);
     assert_eq!(all_rows().await?, 1);
-    assert_eq!(ada.likes_given().first().await?.map(|like| like.id), id);
+    assert_eq!(ada.likes_given()?.first().await?.map(|like| like.id), id);
     assert_eq!(recorded(&events), ["changed:like>love"]);
     Ok(())
 }
@@ -208,7 +208,7 @@ async fn the_builder_and_the_resolved_actor_react_too(app: Application) -> larav
     likes_as(&ada).reaction("love").react(&post).await?;
     assert_eq!(active_types().await?, ["love"]);
 
-    set_actor(ModelRef::of(&ada));
+    set_actor(ModelRef::of(&ada)).await;
     likes()
         .await?
         .react(LikeRequest::new(ModelRef::of(&post)).reaction("wow"))

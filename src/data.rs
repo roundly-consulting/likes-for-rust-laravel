@@ -9,15 +9,13 @@ use serde_json::{Value, json};
 use crate::error::{LikesError, Result};
 use crate::reactions;
 
-/// A checked write: who, on what, with which allowed reaction (the PHP `LikeData`).
+/// A checked write: who, on what, with which allowed reaction (the PHP `LikeData`). Only
+/// [`LikeData::new`] builds one, so every write the actions take is checked.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LikeData {
-    /// Who reacts.
-    pub actor: ModelRef,
-    /// What they react to.
-    pub likeable: ModelRef,
-    /// The reaction type, resolved against `LIKES_REACTIONS`.
-    pub reaction: String,
+    pub(crate) actor: ModelRef,
+    pub(crate) likeable: ModelRef,
+    pub(crate) reaction: String,
 }
 
 impl LikeData {
@@ -35,6 +33,21 @@ impl LikeData {
             likeable,
             reaction: reactions::resolve(reaction)?,
         })
+    }
+
+    /// Who reacts.
+    pub fn actor(&self) -> &ModelRef {
+        &self.actor
+    }
+
+    /// What they react to.
+    pub fn likeable(&self) -> &ModelRef {
+        &self.likeable
+    }
+
+    /// The reaction type, resolved against `LIKES_REACTIONS`.
+    pub fn reaction(&self) -> &str {
+        &self.reaction
     }
 
     pub(crate) fn actor_key(&self) -> i64 {

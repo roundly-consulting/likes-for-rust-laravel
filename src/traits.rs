@@ -25,16 +25,18 @@ pub trait GivesLikes: Model<Key: Into<RefKey>> {
     }
 
     /// The likes this model gave (active rows; the PHP `likesGiven()`).
-    fn likes_given(&self) -> Builder<Like> {
+    ///
+    /// # Errors
+    ///
+    /// [`LikesError::UnsupportedKey`](crate::LikesError::UnsupportedKey) for a model whose key
+    /// isn't an integer: the `likes` columns hold integers.
+    fn likes_given(&self) -> Result<Builder<Like>> {
         let me = ModelRef::of(self);
-        let id = match me.id {
-            RefKey::Int(id) => id,
-            RefKey::String(_) => i64::MIN,
-        };
-        Like::query()
+        let id = crate::data::key(&me)?;
+        Ok(Like::query()
             .filter(Like::actor_type.eq(me.kind))
             .filter(Like::actor_id.eq(id))
-            .filter(Like::active())
+            .filter(Like::active()))
     }
 
     /// Whether this model actively likes `model` with `reaction` (or the default).
@@ -147,16 +149,18 @@ async fn write(pending: PendingLike, verb: Verb, likeable: ModelRef) -> Result<b
 /// The likeable side (the PHP `HasLikes`).
 pub trait HasLikes: Model<Key: Into<RefKey>> {
     /// The likes on this model (active rows; the PHP `likesReceived()`).
-    fn likes_received(&self) -> Builder<Like> {
+    ///
+    /// # Errors
+    ///
+    /// [`LikesError::UnsupportedKey`](crate::LikesError::UnsupportedKey) for a model whose key
+    /// isn't an integer: the `likes` columns hold integers.
+    fn likes_received(&self) -> Result<Builder<Like>> {
         let me = ModelRef::of(self);
-        let id = match me.id {
-            RefKey::Int(id) => id,
-            RefKey::String(_) => i64::MIN,
-        };
-        Like::query()
+        let id = crate::data::key(&me)?;
+        Ok(Like::query()
             .filter(Like::likeable_type.eq(me.kind))
             .filter(Like::likeable_id.eq(id))
-            .filter(Like::active())
+            .filter(Like::active()))
     }
 
     /// Whether `actor` actively likes this model with `reaction` (or the default).

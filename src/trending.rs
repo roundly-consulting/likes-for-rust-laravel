@@ -29,24 +29,37 @@ pub struct Window {
 }
 
 impl Window {
-    /// The window as a calendar span.
-    pub fn span(&self) -> Span {
+    /// The window as a calendar span, or `None` when jiff can't hold it (past about 20 000
+    /// years in one unit).
+    pub fn span(&self) -> Option<Span> {
         Span::new()
-            .years(self.years)
-            .months(self.months)
-            .weeks(self.weeks)
-            .days(self.days)
-            .hours(self.hours)
-            .minutes(self.minutes)
-            .seconds(self.seconds)
+            .try_years(self.years)
+            .and_then(|span| span.try_months(self.months))
+            .and_then(|span| span.try_weeks(self.weeks))
+            .and_then(|span| span.try_days(self.days))
+            .and_then(|span| span.try_hours(self.hours))
+            .and_then(|span| span.try_minutes(self.minutes))
+            .and_then(|span| span.try_seconds(self.seconds))
+            .ok()
     }
 
-    /// The cut-off: `now` minus the window, in UTC (months and years by the calendar).
+    /// The cut-off: `now` minus the window, in UTC (months and years by the calendar). A window
+    /// reaching before the year 1000 (the earliest date every supported database stores) is
+    /// the start of that year: every reaction counts as recent, as with Carbon's `sub()`.
     pub fn since(&self, now: Timestamp) -> Timestamp {
-        now.to_zoned_datetime(TimeZone::UTC)
-            .checked_sub(self.span())
-            .map_or(now, |zoned| zoned.timestamp())
+        let floor = earliest();
+        self.span()
+            .and_then(|span| now.to_zoned_datetime(TimeZone::UTC).checked_sub(span).ok())
+            .map_or(floor, |zoned| zoned.timestamp().max(floor))
     }
+}
+
+/// 1000-01-01 00:00:00 UTC: MySQL's earliest `datetime`, well inside PostgreSQL's and jiff's.
+fn earliest() -> Timestamp {
+    laravel::time::civil::date(1000, 1, 1)
+        .at(0, 0, 0, 0)
+        .to_zoned_datetime(TimeZone::UTC)
+        .map_or(Timestamp::MIN, |zoned| zoned.timestamp())
 }
 
 impl FromStr for Window {
@@ -84,7 +97,7 @@ impl FromStr for Window {
                 "second" | "sec" => &mut window.seconds,
                 _ => return Err(invalid()),
             };
-            *slot += amount;
+            *slot = slot.saturating_add(amount);
         }
         Ok(window)
     }
