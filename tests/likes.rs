@@ -95,8 +95,8 @@ async fn likes_stay_on_their_own_model_type(app: Application) -> laravel::Result
     let _ = &app;
     let ada = create!(Actor {}).await?;
     let post = create!(Post {}).await?;
-    let comment = create!(Comment {}).await?;
-    assert_eq!(post.id, comment.id);
+    // The same key on another type (sequences differ per table, so set it).
+    let comment = create!(Comment { id: post.id }).await?;
 
     ada.like(&post, None).await?;
 

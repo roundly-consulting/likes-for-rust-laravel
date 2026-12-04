@@ -114,7 +114,7 @@ jobs:
         with: { workspaces: "${{ github.event.repository.name }}" }
       - working-directory: ${{ github.event.repository.name }}
         env: { DB_CONNECTION: pgsql, DATABASE_URL: "postgres://testing:secret@127.0.0.1:5432/testing" }
-        run: cargo test --workspace --features postgres
+        run: cargo test --workspace --features postgres --no-fail-fast
 
   # The likes table's own key: the ULID and UUID builds (`likes.primary_key_type`).
   test-key-types:
