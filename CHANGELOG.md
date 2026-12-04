@@ -1,7 +1,26 @@
 # Changelog
 
-All notable changes to `package-template-for-rust-laravel` are documented in this file. The format follows
+All notable changes to `likes-for-rust-laravel` are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
+
+### Added
+
+- Likes on any model through `GivesLikes` / `HasLikes`, `likes_as(&actor)`, `likes_for(&model)`
+  and the `LikesApi` contract: idempotent, race-safe like, unlike, toggle and bulk writes that
+  soft-delete and restore one row per actor, likeable and reaction type.
+- Typed reactions from `LIKES_REACTIONS`, and `react` / `switch_reaction` keeping exactly one
+  active reaction per actor and likeable.
+- Reaction summaries (counts, total, top, the viewer's reaction) and `LikeResource`, in the PHP
+  twin's JSON shapes.
+- Query scopes for host models: `liked_by`, `not_liked_by`, `likes_count`, `like_score`
+  (`LIKES_WEIGHTS`), `trending_score` (window, multiplier, per-driver SQL overrides), `is_liked`,
+  `liked_reaction` and `liked_items`, plus the batch reads `like_counts` and `liked_states`.
+- `Liked`, `Unliked` and `ReactionChanged` events with opt-in broadcasts on
+  `{prefix}.{morph}.{id}` (private, public or presence) carrying ids only.
+- The acting model from `set_actor` (hidden context) or a host `ResolveActor`.
+- `LikesFake`, which still performs every write and records it for the `assert_*` helpers.
+- The `likes` migration, `Like` model and `LikeFactory`; ULID or UUID row keys with the
+  `ulid-ids` / `uuid-ids` features.
