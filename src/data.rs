@@ -2,11 +2,12 @@
 
 use std::collections::BTreeMap;
 
-use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
+use package_toolkit_for_rust_laravel::reference::ModelRef;
 use serde::{Serialize, Serializer};
 use serde_json::{Value, json};
 
 use crate::error::{LikesError, Result};
+use crate::keys::{self, HostKey};
 use crate::reactions;
 
 /// A checked write: who, on what, with which allowed reaction (the PHP `LikeData`). Only
@@ -16,22 +17,26 @@ pub struct LikeData {
     pub(crate) actor: ModelRef,
     pub(crate) likeable: ModelRef,
     pub(crate) reaction: String,
+    actor_key: HostKey,
+    likeable_key: HostKey,
 }
 
 impl LikeData {
     /// The write, with `reaction` (or the default) checked against the allowlist and both keys
-    /// checked against the integer columns.
+    /// checked against the key columns.
     ///
     /// # Errors
     ///
     /// [`LikesError::InvalidReactionType`] or [`LikesError::UnsupportedKey`].
     pub fn new(actor: ModelRef, likeable: ModelRef, reaction: Option<&str>) -> Result<Self> {
-        key(&actor)?;
-        key(&likeable)?;
+        let actor_key = key(&actor)?;
+        let likeable_key = key(&likeable)?;
         Ok(Self {
             actor,
             likeable,
             reaction: reactions::resolve(reaction)?,
+            actor_key,
+            likeable_key,
         })
     }
 
@@ -50,21 +55,19 @@ impl LikeData {
         &self.reaction
     }
 
-    pub(crate) fn actor_key(&self) -> i64 {
-        key(&self.actor).unwrap_or_default()
+    pub(crate) fn actor_key(&self) -> HostKey {
+        self.actor_key
     }
 
-    pub(crate) fn likeable_key(&self) -> i64 {
-        key(&self.likeable).unwrap_or_default()
+    pub(crate) fn likeable_key(&self) -> HostKey {
+        self.likeable_key
     }
 }
 
-/// The integer key of a reference: the actor and likeable columns hold integers.
-pub(crate) fn key(reference: &ModelRef) -> Result<i64> {
-    match reference.id {
-        RefKey::Int(id) => Ok(id),
-        RefKey::String(_) => Err(LikesError::UnsupportedKey(reference.clone())),
-    }
+/// The key of a reference as the actor and likeable columns store it (`LIKES_KEY_TYPE`): a
+/// canonical integer, or a UUID / ULID with the `uuid-keys` / `ulid-keys` feature.
+pub(crate) fn key(reference: &ModelRef) -> Result<HostKey> {
+    keys::parse(&reference.id).ok_or_else(|| LikesError::UnsupportedKey(reference.clone()))
 }
 
 /// One write through the API: a like, unlike, toggle, react or "has" check.

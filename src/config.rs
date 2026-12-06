@@ -26,8 +26,9 @@ pub struct LikesConfig {
     #[env("LIKES_TABLE", default = "likes")]
     pub table: String,
 
-    /// The key type of the actor and likeable columns (`LIKES_KEY_TYPE`): only `bigint` is
-    /// supported.
+    /// The key type of the actor and likeable columns (`LIKES_KEY_TYPE`): `bigint`, `uuid` or
+    /// `ulid`. It must be the type this build stores: `uuid` and `ulid` need the `uuid-keys` /
+    /// `ulid-keys` feature.
     #[env("LIKES_KEY_TYPE", default = "bigint")]
     pub key_type: String,
 
@@ -91,9 +92,14 @@ pub(crate) const COMPILED_PRIMARY_KEY_TYPE: &str = if cfg!(feature = "ulid-ids")
 };
 
 impl LikesConfig {
-    /// The settings of the running application.
+    /// The settings of the running application; the defaults outside one (a plain `#[test]`, a
+    /// task spawned without the context), never a panic.
     pub fn current() -> Self {
-        laravel::config().section::<Self>().clone()
+        if package_toolkit_for_rust_laravel::app::is_running() {
+            laravel::config().section::<Self>().clone()
+        } else {
+            Self::default()
+        }
     }
 
     /// Checks the settings together, as the PHP twin's strict readers do one by one.
@@ -111,7 +117,18 @@ impl LikesConfig {
                 "expected likes (table names are fixed at compile time in Laravel Rust)",
             ));
         }
-        ensure_one_of("likes.key_type", or_bigint(&self.key_type), &["bigint"])?;
+        let keys = or_bigint(&self.key_type);
+        ensure_one_of("likes.key_type", keys, &["bigint", "ulid", "uuid"])?;
+        if keys != crate::keys::key_type() {
+            return Err(ConfigError::invalid(
+                "likes.key_type",
+                &self.key_type,
+                format!(
+                    "expected {}, the type this build stores (enable the `uuid-keys` or `ulid-keys` feature for another)",
+                    crate::keys::key_type()
+                ),
+            ));
+        }
         let primary = or_bigint(&self.primary_key_type);
         ensure_one_of("likes.primary_key_type", primary, &["bigint", "ulid", "uuid"])?;
         if primary != COMPILED_PRIMARY_KEY_TYPE {

@@ -16,9 +16,11 @@ use crate::resources::LikeResource;
 ///
 /// # Errors
 ///
-/// When the provider isn't registered.
+/// [`NoApplication`](package_toolkit_for_rust_laravel::app::NoApplication) (inside
+/// [`LikesError::Framework`](crate::LikesError::Framework)) outside a running application, or when
+/// the provider isn't registered.
 pub async fn likes() -> Result<Inject<dyn LikesApi>> {
-    Ok(laravel::resolve::<dyn LikesApi>().await?)
+    Ok(package_toolkit_for_rust_laravel::app::resolve::<dyn LikesApi>().await?)
 }
 
 /// Writes as `actor` (the PHP `Likes::actor($user)`).

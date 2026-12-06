@@ -1,0 +1,75 @@
+//! Actors and likeables keyed by UUID or ULID (`LIKES_KEY_TYPE=uuid|ulid`), built with the
+//! `uuid-keys` / `ulid-keys` feature: `cargo test --features sqlite,uuid-keys --test string_keys`.
+
+#![cfg(any(feature = "uuid-keys", feature = "ulid-keys"))]
+
+mod common;
+
+use laravel::testing::prelude::*;
+use likes_for_rust_laravel::{Like, LikeRequest, LikesError, ModelRef, RefKey, key_type, like_counts, likes};
+
+fn keyed() -> Application {
+    common::configure_with(&[("LIKES_KEY_TYPE", key_type())]).create()
+}
+
+fn key(n: u8) -> String {
+    if key_type() == "uuid" {
+        format!("0193b6a2-6f1e-7c3a-9d2b-4c5e6f7081{n:02}")
+    } else {
+        format!("01HZY3M5Q8V2N4K6R9T0W1X2{n:02}")
+    }
+}
+
+fn reference(kind: &str, n: u8) -> ModelRef {
+    ModelRef::new(kind, RefKey::String(key(n)))
+}
+
+#[laravel::test(app = keyed)]
+async fn string_keyed_actors_like_string_keyed_records(_app: Application) -> laravel::Result<()> {
+    let ada = reference("user", 1);
+    let post = reference("post", 2);
+    let other = reference("post", 3);
+    assert!(
+        likes()
+            .await?
+            .like(LikeRequest::new(post.clone()).actor(ada.clone()))
+            .await?
+    );
+    assert!(
+        likes()
+            .await?
+            .has(LikeRequest::new(post.clone()).actor(ada.clone()))
+            .await?
+    );
+    assert_eq!(likes().await?.count(&post, None).await?, 1);
+
+    let counts = like_counts(&[post.clone(), other.clone()], None).await?;
+    assert_eq!(counts.get(&post), Some(&1));
+    assert_eq!(counts.get(&other), Some(&0));
+
+    let row = Like::query().first().await?.expect("the like row");
+    assert_eq!(row.actor().id.to_string().to_uppercase(), key(1).to_uppercase());
+    assert_eq!(row.likeable().kind, "post");
+
+    let integer = ModelRef::new("post", 5_i64);
+    let error = likes().await?.like(LikeRequest::new(integer).actor(ada)).await.err();
+    assert!(matches!(error, Some(LikesError::UnsupportedKey(_))));
+    Ok(())
+}
+
+#[laravel::test(app = keyed)]
+async fn the_factory_writes_string_keys(_app: Application) -> laravel::Result<()> {
+    let like = Like::factory().for_actor(&reference("user", 4)).create().await?;
+    assert_eq!(like.actor().kind, "user");
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_boot_refuses_a_key_type_this_build_does_not_store() {
+    let booted = common::configure_with(&[("LIKES_KEY_TYPE", "bigint")])
+        .create()
+        .boot()
+        .await;
+    assert!(booted.is_err());
+    keyed().boot().await.unwrap_or_else(|error| panic!("{error}"));
+}

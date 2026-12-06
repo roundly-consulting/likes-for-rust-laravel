@@ -5,8 +5,8 @@ mod common;
 use common::{Actor, Post};
 use laravel::model::create;
 use laravel::testing::prelude::*;
+use likes_for_rust_laravel::ModelRef;
 use likes_for_rust_laravel::{GivesLikes, HasLikes, likes_as, likes_for, scopes};
-use package_toolkit_for_rust_laravel::reference::ModelRef;
 use serde_json::json;
 
 fn create() -> Application {

@@ -24,6 +24,9 @@ All notable changes to `likes-for-rust-laravel` are documented in this file. The
 - `LikesFake`, which still performs every write and records it for the `assert_*` helpers.
 - The `likes` migration, `Like` model and `LikeFactory`; ULID or UUID row keys with the
   `ulid-ids` / `uuid-ids` features.
+- UUID or ULID actor and likeable keys (`LIKES_KEY_TYPE=uuid|ulid`) with the `uuid-keys` /
+  `ulid-keys` features; `HostKey` and `key_type()` name the build's key type.
+- `ModelRef`, `RefKey` and `async_trait` are re-exported, so hosts need no toolkit line.
 
 ### Changed
 
@@ -32,10 +35,15 @@ All notable changes to `likes-for-rust-laravel` are documented in this file. The
   application context they do nothing instead of panicking.
 - `LikeData` fields are private: build it with `LikeData::new`, read it with `actor()`,
   `likeable()` and `reaction()`.
-- `likes_given()` / `likes_received()` return `Result` and refuse a non-integer key.
+- `likes_given()` / `likes_received()` return `Result` and refuse a key the build can't store.
+- A canonical string key (`"5"`) is the integer key; a non-canonical one (`"05"`, `"+5"`, `" 5"`)
+  is refused with `UnsupportedKey`.
 - `Window::span()` returns `Option<Span>`.
 
 ### Fixed
+
+- `likes()` returns an error outside a running application, and `LikesConfig::current()` gives the
+  defaults there, instead of panicking.
 
 - A trending window past what jiff holds (`LIKES_TRENDING_WINDOW="20000 years"`) no longer panics;
   it counts every reaction as recent.

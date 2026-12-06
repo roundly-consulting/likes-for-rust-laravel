@@ -18,9 +18,10 @@ use laravel::model::{create, update};
 
 use crate::data::LikeData;
 use crate::error::{LikesError, Result};
+use crate::keys::HostKey;
 use crate::models::Like;
 
-fn pair(actor_type: &str, actor_id: i64, likeable_type: &str, likeable_id: i64) -> Condition {
+fn pair(actor_type: &str, actor_id: HostKey, likeable_type: &str, likeable_id: HostKey) -> Condition {
     Like::actor_type.eq(actor_type.to_owned())
         & Like::actor_id.eq(actor_id)
         & Like::likeable_type.eq(likeable_type.to_owned())

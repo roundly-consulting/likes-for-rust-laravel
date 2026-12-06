@@ -29,15 +29,21 @@ The twin of `likes-for-laravel`, sharing its table and wire formats.
 Requires Rust 1.99 and Laravel Rust 0.2.
 
 ```bash
-cargo add likes-for-rust-laravel --features postgres   # or mysql, sqlite
+cargo add likes-for-rust-laravel
 ```
+
+The crate's `sqlite`, `postgres` and `mysql` features are for its standalone builds, tests and
+docs.rs only: your app's own `laravel-rust` driver feature (`database-postgres`, `database-mysql`
+or `database-sqlite`) completes the build. Models keyed by UUID or ULID take the `uuid-keys` /
+`ulid-keys` feature in your `Cargo.toml`.
 
 ## Usage
 
 Register the provider and let models give and receive likes:
 
 ```rust
-use likes_for_rust_laravel::{GivesLikes, HasLikes, LikesServiceProvider, likes_as, likes_for};
+use laravel::Application;
+use likes_for_rust_laravel::{GivesLikes, HasLikes, LikesServiceProvider, ModelRef, likes_as, likes_for};
 
 Application::configure().with_providers(|providers| {
     providers.add(LikesServiceProvider);

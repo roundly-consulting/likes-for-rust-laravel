@@ -4,12 +4,13 @@
 use std::collections::{BTreeMap, HashMap};
 
 use laravel::db::{self, Builder, Condition, col};
-use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
+use package_toolkit_for_rust_laravel::reference::ModelRef;
 
 use crate::actor;
 use crate::config::LikesConfig;
 use crate::data::{LikeData, LikedState, ReactionSummary, key};
 use crate::error::Result;
+use crate::keys::{self, HostKey};
 use crate::reactions;
 
 fn on(likeable: &ModelRef) -> Result<Condition> {
@@ -111,7 +112,7 @@ fn top(counts: &BTreeMap<String, u64>) -> Option<String> {
 }
 
 fn any_of(likeables: &[ModelRef]) -> Result<Condition> {
-    let mut by_type: BTreeMap<&str, Vec<i64>> = BTreeMap::new();
+    let mut by_type: BTreeMap<&str, Vec<HostKey>> = BTreeMap::new();
     for likeable in likeables {
         by_type.entry(likeable.kind.as_str()).or_default().push(key(likeable)?);
     }
@@ -134,10 +135,10 @@ pub(crate) async fn counts(likeables: &[ModelRef], reaction: Option<&str>) -> Re
     if let Some(reaction) = reaction {
         query = query.filter(col("likes.type").eq(reactions::resolve(Some(reaction))?));
     }
-    let rows: Vec<(String, i64, i64)> = query.get().await?;
+    let rows: Vec<(String, HostKey, i64)> = query.get().await?;
     for (kind, id, count) in rows {
         counts.insert(
-            ModelRef::new(kind, RefKey::Int(id)),
+            ModelRef::new(kind, keys::to_ref(&id)),
             u64::try_from(count).unwrap_or_default(),
         );
     }
@@ -172,10 +173,10 @@ pub(crate) async fn liked_states(
     if let Some(reaction) = reaction {
         query = query.filter(col("likes.type").eq(reaction));
     }
-    let rows: Vec<(String, i64, String)> = query.get().await?;
+    let rows: Vec<(String, HostKey, String)> = query.get().await?;
     let mut held: HashMap<ModelRef, Vec<String>> = HashMap::new();
     for (kind, id, reaction) in rows {
-        held.entry(ModelRef::new(kind, RefKey::Int(id)))
+        held.entry(ModelRef::new(kind, keys::to_ref(&id)))
             .or_default()
             .push(reaction);
     }

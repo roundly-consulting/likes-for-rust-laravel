@@ -24,9 +24,9 @@ pub enum LikesError {
     #[status(401)]
     NoAuthenticatedActor,
 
-    /// A model reference whose key this build can't store: the actor and likeable columns hold
-    /// integers (`LIKES_KEY_TYPE=bigint`).
-    #[error("The model [{}] has a non-integer key [{}]; the likes columns hold integer keys (LIKES_KEY_TYPE=bigint).", .0.kind, .0.id)]
+    /// A model reference whose key this build can't store (`LIKES_KEY_TYPE`): a non-canonical
+    /// integer such as `"05"`, or the wrong key type.
+    #[error("The model [{}] has the key [{}], which the likes columns can't hold (LIKES_KEY_TYPE={}).", .0.kind, .0.id, crate::keys::key_type())]
     #[status(422)]
     UnsupportedKey(ModelRef),
 

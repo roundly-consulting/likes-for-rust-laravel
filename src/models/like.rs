@@ -1,7 +1,9 @@
 use laravel::db::{Condition, col};
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
-use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
+use package_toolkit_for_rust_laravel::reference::ModelRef;
+
+use crate::keys::{self, HostKey};
 
 #[cfg(all(feature = "ulid-ids", feature = "uuid-ids"))]
 compile_error!("enable one of the `ulid-ids` and `uuid-ids` features, not both");
@@ -27,12 +29,12 @@ pub struct Like {
     pub id: LikeId,
     /// The actor's morph name.
     pub actor_type: String,
-    /// The actor's key.
-    pub actor_id: i64,
+    /// The actor's key: an integer, or a UUID / ULID with the `uuid-keys` / `ulid-keys` feature.
+    pub actor_id: HostKey,
     /// The likeable's morph name.
     pub likeable_type: String,
-    /// The likeable's key.
-    pub likeable_id: i64,
+    /// The likeable's key: an integer, or a UUID / ULID with the `uuid-keys` / `ulid-keys` feature.
+    pub likeable_id: HostKey,
     /// The reaction type (the `type` column).
     #[column("type")]
     #[serde(rename = "type")]
@@ -63,12 +65,12 @@ impl Like {
 
     /// Who reacted.
     pub fn actor(&self) -> ModelRef {
-        ModelRef::new(self.actor_type.clone(), RefKey::Int(self.actor_id))
+        ModelRef::new(self.actor_type.clone(), keys::to_ref(&self.actor_id))
     }
 
     /// What was reacted to.
     pub fn likeable(&self) -> ModelRef {
-        ModelRef::new(self.likeable_type.clone(), RefKey::Int(self.likeable_id))
+        ModelRef::new(self.likeable_type.clone(), keys::to_ref(&self.likeable_id))
     }
 }
 
@@ -80,9 +82,9 @@ impl LikeFactory {
     fn definition(fake: &mut Faker) -> impl IntoCreate<Like> {
         create!(Like {
             actor_type: "actor",
-            actor_id: fake.number(1_i64..=1_000_000),
+            actor_id: keys::random(fake),
             likeable_type: "likeable",
-            likeable_id: fake.number(1_i64..=1_000_000),
+            likeable_id: keys::random(fake),
             reaction: "like",
         })
     }
@@ -91,7 +93,7 @@ impl LikeFactory {
     ///
     /// # Panics
     ///
-    /// When the reference has a non-integer key (the likes columns hold integers).
+    /// When the reference's key doesn't fit the build's key type (`LIKES_KEY_TYPE`).
     #[must_use]
     pub fn for_actor(self, actor: &ModelRef) -> Self {
         let (kind, id) = parts(actor);
@@ -102,7 +104,7 @@ impl LikeFactory {
     ///
     /// # Panics
     ///
-    /// When the reference has a non-integer key (the likes columns hold integers).
+    /// When the reference's key doesn't fit the build's key type (`LIKES_KEY_TYPE`).
     #[must_use]
     pub fn for_likeable(self, likeable: &ModelRef) -> Self {
         let (kind, id) = parts(likeable);
@@ -125,12 +127,14 @@ impl LikeFactory {
 
 // A factory is test tooling: a string key here is a mistake in the test, not host input.
 #[allow(clippy::panic)]
-fn parts(reference: &ModelRef) -> (String, i64) {
-    match reference.id {
-        RefKey::Int(id) => (reference.kind.clone(), id),
-        RefKey::String(ref id) => panic!(
-            "the likes columns hold integer keys; [{}] has the key [{id}]",
-            reference.kind
+fn parts(reference: &ModelRef) -> (String, HostKey) {
+    match keys::parse(&reference.id) {
+        Some(id) => (reference.kind.clone(), id),
+        None => panic!(
+            "the likes columns hold {} keys; [{}] has the key [{}]",
+            keys::key_type(),
+            reference.kind,
+            reference.id
         ),
     }
 }

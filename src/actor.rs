@@ -71,7 +71,7 @@ pub(crate) async fn resolve(explicit: Option<ModelRef>) -> Result<Option<ModelRe
     if explicit.is_some() {
         return Ok(explicit);
     }
-    let resolved = match laravel::resolve::<dyn ResolveActor>().await {
+    let resolved = match package_toolkit_for_rust_laravel::app::resolve::<dyn ResolveActor>().await {
         Ok(resolver) => resolver.resolve().await?,
         Err(_) => ContextActor.resolve().await?,
     };

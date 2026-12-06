@@ -14,8 +14,22 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
             table.ulid("id").primary();
             #[cfg(feature = "uuid-ids")]
             table.uuid("id").primary();
-            table.morphs("actor");
-            table.morphs("likeable");
+            // The actor and likeable keys (`LIKES_KEY_TYPE`), chosen by the crate features.
+            #[cfg(not(any(feature = "ulid-keys", feature = "uuid-keys")))]
+            {
+                table.morphs("actor");
+                table.morphs("likeable");
+            }
+            #[cfg(feature = "uuid-keys")]
+            {
+                table.uuid_morphs("actor");
+                table.uuid_morphs("likeable");
+            }
+            #[cfg(feature = "ulid-keys")]
+            {
+                table.ulid_morphs("actor");
+                table.ulid_morphs("likeable");
+            }
             // 64, not 255: the unique index spans two morph types plus this column, and at
             // varchar(255) it is over InnoDB's 3072-byte key limit under utf8mb4.
             table.string("type").length(64).default("like");
