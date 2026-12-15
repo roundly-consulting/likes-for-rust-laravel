@@ -50,3 +50,5 @@ All notable changes to `likes-for-rust-laravel` are documented in this file. The
 - A key written another way (`"5"`, an upper-case UUID, a lower-case ULID) is stored, broadcast and
   recorded by the fake in its canonical form, and `like_counts` / `liked_states` answer under the
   caller's own reference.
+- A PHP class morph (`App\\Models\\Post`) broadcasts on a dotted channel (`likes.App.Models.Post.5`) with
+  class-basename `*_type` keys, as the PHP twin, instead of failing after the write.

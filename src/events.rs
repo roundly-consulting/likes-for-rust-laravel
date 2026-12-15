@@ -59,10 +59,17 @@ pub struct ReactionChanged {
     pub like: Like,
 }
 
-/// The channel for `likeable`: `{prefix}.{morph}.{id}`.
+/// The channel for `likeable`: `{prefix}.{morph}.{id}`, a PHP class morph dotted
+/// (`App\Models\Post` → `App.Models.Post`), as the PHP twin and Laravel's model broadcasting
+/// name it.
 pub(crate) fn channel(likeable: &ModelRef) -> laravel::Result<Channel> {
     let config = LikesConfig::current();
-    let name = format!("{}.{}.{}", config.channel_prefix(), likeable.kind, likeable.id);
+    let name = format!(
+        "{}.{}.{}",
+        config.channel_prefix(),
+        likeable.kind.replace('\\', "."),
+        likeable.id
+    );
     match config.broadcast_channel_type {
         ChannelType::Public => Channel::public(name),
         ChannelType::Presence => Channel::presence(name),
@@ -73,11 +80,17 @@ pub(crate) fn channel(likeable: &ModelRef) -> laravel::Result<Channel> {
 fn ids(actor: &ModelRef, likeable: &ModelRef, like: &Like) -> Map<String, Value> {
     let mut payload = Map::new();
     payload.insert("like_id".to_owned(), json!(like.id));
-    payload.insert("actor_type".to_owned(), json!(actor.kind));
+    payload.insert("actor_type".to_owned(), json!(basename(&actor.kind)));
     payload.insert("actor_id".to_owned(), json!(actor.id));
-    payload.insert("likeable_type".to_owned(), json!(likeable.kind));
+    payload.insert("likeable_type".to_owned(), json!(basename(&likeable.kind)));
     payload.insert("likeable_id".to_owned(), json!(likeable.id));
     payload
+}
+
+/// A morph's class basename (`App\Models\User` → `User`), so no PHP class name goes over the
+/// wire; a morph-map alias stays as it is.
+fn basename(morph: &str) -> &str {
+    morph.rsplit('\\').next().unwrap_or(morph)
 }
 
 fn enabled() -> bool {
