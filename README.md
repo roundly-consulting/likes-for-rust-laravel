@@ -39,11 +39,12 @@ or `database-sqlite`) completes the build. Models keyed by UUID or ULID take the
 
 ## Usage
 
-Register the provider and let models give and receive likes:
+Register the provider and let models give and receive likes. Only `like` is allowed until you
+list more reaction types: `LIKES_REACTIONS=like,love,wow` in `.env` for this example.
 
 ```rust
 use laravel::Application;
-use likes_for_rust_laravel::{GivesLikes, HasLikes, LikesServiceProvider, ModelRef, likes_as, likes_for};
+use likes_for_rust_laravel::{GivesLikes, HasLikes, LikesServiceProvider, ModelRef, likes_as, likes_for, scopes};
 
 Application::configure().with_providers(|providers| {
     providers.add(LikesServiceProvider);
