@@ -47,3 +47,6 @@ All notable changes to `likes-for-rust-laravel` are documented in this file. The
 
 - A trending window past what jiff holds (`LIKES_TRENDING_WINDOW="20000 years"`) no longer panics;
   it counts every reaction as recent.
+- A key written another way (`"5"`, an upper-case UUID, a lower-case ULID) is stored, broadcast and
+  recorded by the fake in its canonical form, and `like_counts` / `liked_states` answer under the
+  caller's own reference.

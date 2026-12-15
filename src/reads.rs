@@ -8,7 +8,7 @@ use package_toolkit_for_rust_laravel::reference::ModelRef;
 
 use crate::actor;
 use crate::config::LikesConfig;
-use crate::data::{LikeData, LikedState, ReactionSummary, key};
+use crate::data::{LikeData, LikedState, ReactionSummary, canonical, key};
 use crate::error::Result;
 use crate::keys::{self, HostKey};
 use crate::reactions;
@@ -111,6 +111,16 @@ fn top(counts: &BTreeMap<String, u64>) -> Option<String> {
     }
 }
 
+/// Each canonical reference → the caller's own spellings of it, so a result is keyed by the
+/// reference the caller passed (`"5"`, an upper-case UUID), not only the stored form.
+fn callers(likeables: &[ModelRef]) -> Result<HashMap<ModelRef, Vec<&ModelRef>>> {
+    let mut callers: HashMap<ModelRef, Vec<&ModelRef>> = HashMap::new();
+    for likeable in likeables {
+        callers.entry(canonical(likeable)?).or_default().push(likeable);
+    }
+    Ok(callers)
+}
+
 fn any_of(likeables: &[ModelRef]) -> Result<Condition> {
     let mut by_type: BTreeMap<&str, Vec<HostKey>> = BTreeMap::new();
     for likeable in likeables {
@@ -135,12 +145,16 @@ pub(crate) async fn counts(likeables: &[ModelRef], reaction: Option<&str>) -> Re
     if let Some(reaction) = reaction {
         query = query.filter(col("likes.type").eq(reactions::resolve(Some(reaction))?));
     }
+    let callers = callers(likeables)?;
     let rows: Vec<(String, HostKey, i64)> = query.get().await?;
     for (kind, id, count) in rows {
-        counts.insert(
-            ModelRef::new(kind, keys::to_ref(&id)),
-            u64::try_from(count).unwrap_or_default(),
-        );
+        for caller in callers
+            .get(&ModelRef::new(kind, keys::to_ref(&id)))
+            .into_iter()
+            .flatten()
+        {
+            counts.insert((*caller).clone(), u64::try_from(count).unwrap_or_default());
+        }
     }
     Ok(counts)
 }
@@ -173,12 +187,17 @@ pub(crate) async fn liked_states(
     if let Some(reaction) = reaction {
         query = query.filter(col("likes.type").eq(reaction));
     }
+    let callers = callers(likeables)?;
     let rows: Vec<(String, HostKey, String)> = query.get().await?;
     let mut held: HashMap<ModelRef, Vec<String>> = HashMap::new();
     for (kind, id, reaction) in rows {
-        held.entry(ModelRef::new(kind, keys::to_ref(&id)))
-            .or_default()
-            .push(reaction);
+        for caller in callers
+            .get(&ModelRef::new(kind, keys::to_ref(&id)))
+            .into_iter()
+            .flatten()
+        {
+            held.entry((*caller).clone()).or_default().push(reaction.clone());
+        }
     }
     for (likeable, reactions_held) in held {
         let preferred = reactions::preferred(reactions_held.iter().map(String::as_str)).map(str::to_owned);

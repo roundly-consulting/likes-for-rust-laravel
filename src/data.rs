@@ -32,8 +32,8 @@ impl LikeData {
         let actor_key = key(&actor)?;
         let likeable_key = key(&likeable)?;
         Ok(Self {
-            actor,
-            likeable,
+            actor: ModelRef::new(actor.kind, keys::to_ref(&actor_key)),
+            likeable: ModelRef::new(likeable.kind, keys::to_ref(&likeable_key)),
             reaction: reactions::resolve(reaction)?,
             actor_key,
             likeable_key,
@@ -68,6 +68,12 @@ impl LikeData {
 /// canonical integer, or a UUID / ULID with the `uuid-keys` / `ulid-keys` feature.
 pub(crate) fn key(reference: &ModelRef) -> Result<HostKey> {
     keys::parse(&reference.id).ok_or_else(|| LikesError::UnsupportedKey(reference.clone()))
+}
+
+/// `reference` with its key in the stored, canonical form (`"5"` → `5`, an upper-case UUID →
+/// lower case), so it equals the reference a row reads back as.
+pub(crate) fn canonical(reference: &ModelRef) -> Result<ModelRef> {
+    Ok(ModelRef::new(reference.kind.clone(), keys::to_ref(&key(reference)?)))
 }
 
 /// One write through the API: a like, unlike, toggle, react or "has" check.

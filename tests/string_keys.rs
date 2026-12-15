@@ -6,7 +6,9 @@
 mod common;
 
 use laravel::testing::prelude::*;
-use likes_for_rust_laravel::{Like, LikeRequest, LikesError, ModelRef, RefKey, key_type, like_counts, likes};
+use likes_for_rust_laravel::{
+    Like, LikeRequest, LikesError, LikesFake, ModelRef, RefKey, key_type, like_counts, liked_states, likes,
+};
 
 fn keyed() -> Application {
     common::configure_with(&[("LIKES_KEY_TYPE", key_type())]).create()
@@ -72,4 +74,51 @@ async fn the_boot_refuses_a_key_type_this_build_does_not_store() {
         .await;
     assert!(booted.is_err());
     keyed().boot().await.unwrap_or_else(|error| panic!("{error}"));
+}
+
+/// The same key in the other letter case (a parser accepts both; the column holds one).
+fn respelled(reference: &ModelRef) -> ModelRef {
+    let id = reference.id.to_string();
+    let other = if id.chars().any(|c| c.is_ascii_uppercase()) {
+        id.to_lowercase()
+    } else {
+        id.to_uppercase()
+    };
+    ModelRef::new(reference.kind.clone(), RefKey::String(other))
+}
+
+#[laravel::test(app = keyed)]
+async fn chat_review_f1_a_key_in_the_other_case_reads_back_under_the_callers_spelling(
+    _app: Application,
+) -> laravel::Result<()> {
+    let ada = reference("user", 7);
+    let post = reference("post", 8);
+    let spelled = respelled(&post);
+    likes()
+        .await?
+        .like(LikeRequest::new(spelled.clone()).actor(respelled(&ada)))
+        .await?;
+
+    let counts = like_counts(std::slice::from_ref(&spelled), None).await?;
+    assert_eq!(counts.get(&spelled), Some(&1));
+    let states = liked_states(std::slice::from_ref(&spelled), Some(ada.clone()), None).await?;
+    assert!(states.get(&spelled).is_some_and(|state| state.is_liked));
+
+    Ok(())
+}
+
+#[laravel::test(app = keyed)]
+async fn chat_review_f1_the_fake_records_the_stored_spelling(app: Application) -> laravel::Result<()> {
+    let fake = std::sync::Arc::new(LikesFake::new());
+    app.swap_as(fake.clone() as std::sync::Arc<dyn likes_for_rust_laravel::LikesApi>);
+    let ada = reference("user", 9);
+    let post = reference("post", 10);
+    likes()
+        .await?
+        .like(LikeRequest::new(respelled(&post)).actor(respelled(&ada)))
+        .await?;
+    let row = Like::query().first().await?.expect("the like row");
+    fake.assert_liked_by(&row.actor(), &row.likeable(), None);
+    fake.assert_liked(&respelled(&post), None);
+    Ok(())
 }

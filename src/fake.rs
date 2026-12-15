@@ -8,7 +8,7 @@ use package_toolkit_for_rust_laravel::reference::ModelRef;
 
 use crate::actor;
 use crate::contract::LikesApi;
-use crate::data::{BulkLikeRequest, LikeData, LikeRequest, LikedState, ReactionSummary};
+use crate::data::{BulkLikeRequest, LikeData, LikeRequest, LikedState, ReactionSummary, canonical};
 use crate::error::LikesError;
 use crate::manager::LikesManager;
 use crate::reactions;
@@ -39,7 +39,7 @@ pub struct RecordedLike {
 
 impl RecordedLike {
     fn matches(&self, likeable: &ModelRef, reaction: Option<&str>) -> bool {
-        &self.likeable == likeable && reaction.is_none_or(|reaction| self.reaction == reaction)
+        self.likeable == same_key(likeable) && reaction.is_none_or(|reaction| self.reaction == reaction)
     }
 }
 
@@ -92,8 +92,8 @@ impl LikesFake {
             for likeable in &request.likeables {
                 recorded.push(RecordedLike {
                     operation,
-                    actor: actor.clone(),
-                    likeable: likeable.clone(),
+                    actor: same_key(&actor),
+                    likeable: same_key(likeable),
                     reaction: reaction.clone(),
                 });
             }
@@ -115,9 +115,9 @@ impl LikesFake {
         actor: Option<&ModelRef>,
         reaction: Option<&str>,
     ) -> bool {
-        self.operations(operation)
-            .iter()
-            .any(|record| record.matches(likeable, reaction) && actor.is_none_or(|actor| &record.actor == actor))
+        self.operations(operation).iter().any(|record| {
+            record.matches(likeable, reaction) && actor.is_none_or(|actor| record.actor == same_key(actor))
+        })
     }
 
     /// Asserts a like of `likeable` (of `reaction`, when given) was recorded.
@@ -331,4 +331,10 @@ impl LikesApi for LikesFake {
     ) -> Result<HashMap<ModelRef, LikedState>, LikesError> {
         self.manager.liked_states(likeables, viewer, reaction).await
     }
+}
+
+/// `reference` in the stored key form when the build can store its key, else as given (a
+/// recorded write and an assertion then compare `"5"` and `5` as one key).
+fn same_key(reference: &ModelRef) -> ModelRef {
+    canonical(reference).unwrap_or_else(|_| reference.clone())
 }
