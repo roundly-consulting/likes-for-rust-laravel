@@ -82,6 +82,20 @@ pub struct LikesConfig {
     pub broadcast_channel_type: ChannelType,
 }
 
+/// The `likes.type` column's length.
+const MAX_REACTION_LENGTH: usize = 64;
+
+/// The channel prefix's limit: a channel name holds at most 200 bytes with its `presence-`
+/// prefix, and the morph and key still need room.
+const MAX_CHANNEL_PREFIX: usize = 100;
+
+const NUMBER_RANGE: &str = "expected a number between -9999999999 and 9999999999 (the scores' DECIMAL(20,10))";
+
+/// Whether the scores' `DECIMAL(20,10)` holds `value`.
+fn storable(value: f64) -> bool {
+    value.is_finite() && value.abs() < 1e10
+}
+
 /// The key type this build stores in `likes.id`.
 pub(crate) const COMPILED_PRIMARY_KEY_TYPE: &str = if cfg!(feature = "ulid-ids") {
     "ulid"
@@ -147,18 +161,51 @@ impl LikesConfig {
                 format!("expected one of the reactions [{}]", self.reactions.0.join(", ")),
             ));
         }
-        if !self.default_weight.is_finite() {
+        if let Some(long) = self
+            .reactions
+            .0
+            .iter()
+            .find(|reaction| reaction.chars().count() > MAX_REACTION_LENGTH)
+        {
+            return Err(ConfigError::invalid(
+                "likes.reactions",
+                long,
+                format!("expected reaction types of at most {MAX_REACTION_LENGTH} characters (the `type` column)"),
+            ));
+        }
+        if let Some((reaction, weight)) = self.weights.0.iter().find(|(_, weight)| !storable(*weight)) {
+            return Err(ConfigError::invalid(
+                format!("likes.weights.{reaction}"),
+                weight,
+                NUMBER_RANGE,
+            ));
+        }
+        if !storable(self.default_weight) {
             return Err(ConfigError::invalid(
                 "likes.default_weight",
                 self.default_weight,
-                "expected a number",
+                NUMBER_RANGE,
             ));
         }
-        if !self.trending_recent_multiplier.is_finite() {
+        if !storable(self.trending_recent_multiplier) {
             return Err(ConfigError::invalid(
                 "likes.trending.recent_multiplier",
                 self.trending_recent_multiplier,
-                "expected a number",
+                NUMBER_RANGE,
+            ));
+        }
+        let prefix = self.channel_prefix();
+        if prefix.len() > MAX_CHANNEL_PREFIX
+            || !prefix
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || b"_-=@,.;".contains(&byte))
+        {
+            return Err(ConfigError::invalid(
+                "likes.broadcast.channel_prefix",
+                &self.broadcast_channel_prefix,
+                format!(
+                    "expected ASCII letters, digits or _ - = @ , . ; and at most {MAX_CHANNEL_PREFIX} bytes (a broadcast channel name)"
+                ),
             ));
         }
         Ok(())
