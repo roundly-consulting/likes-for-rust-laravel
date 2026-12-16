@@ -34,6 +34,8 @@ All notable changes to `likes-for-rust-laravel` are documented in this file. The
 - With `ulid-keys` / `ulid-ids`, ULIDs are the toolkit's `LowerUlid`: `actor_id`, `likeable_id` and
   `likes.id` are bound and stored lower case, as PHP's `HasUlids` writes them, so rows the PHP twin
   wrote match on PostgreSQL and SQLite.
+- `liked_items::<M>()` takes an `M: SoftDeletable` (re-exported from the toolkit) and leaves trashed
+  models out, as PHP's `likedItems` relation does under `SoftDeletes`.
 - `set_actor` / `clear_actor` are async and hold the actor for the current request, command or
   job only; it no longer follows a request into its queued jobs (as in PHP). Outside an
   application context they do nothing instead of panicking.

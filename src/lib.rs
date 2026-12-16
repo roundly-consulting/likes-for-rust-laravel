@@ -57,6 +57,8 @@ pub use keys::{HostKey, key_type};
 pub use manager::LikesManager;
 pub use models::{Like, LikeFactory, LikeId};
 pub use package_toolkit_for_rust_laravel::async_trait;
+/// The host-model soft-delete hook a likeable implements for [`scopes::liked_items`].
+pub use package_toolkit_for_rust_laravel::database::SoftDeletable;
 pub use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
 pub use provider::LikesServiceProvider;
 pub use resources::LikeResource;

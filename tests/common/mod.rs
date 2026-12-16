@@ -8,6 +8,7 @@ use laravel::model::model;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 use likes_for_rust_laravel::{GivesLikes, HasLikes, LikesServiceProvider};
+use package_toolkit_for_rust_laravel::database::SoftDeletable;
 
 laravel::db::migrations!(fn fixture_migrations = "tests/migrations");
 
@@ -24,6 +25,8 @@ pub struct Actor {
 
 impl GivesLikes for Actor {}
 
+impl SoftDeletable for Actor {}
+
 #[model(table = "posts", morph = "PostTestModel")]
 pub struct Post {
     pub id: i64,
@@ -35,6 +38,11 @@ pub struct Post {
 
 impl HasLikes for Post {}
 
+/// Soft-deleted, as a PHP model with `SoftDeletes`; the model doesn't map the column.
+impl SoftDeletable for Post {
+    const DELETED_AT: Option<&'static str> = Some("deleted_at");
+}
+
 #[model(table = "comments", morph = "comment")]
 pub struct Comment {
     pub id: i64,
@@ -45,6 +53,8 @@ pub struct Comment {
 }
 
 impl HasLikes for Comment {}
+
+impl SoftDeletable for Comment {}
 
 /// The `likes.id` type this build stores (the `ulid-ids` / `uuid-ids` CI legs).
 pub fn primary_key_type() -> &'static str {

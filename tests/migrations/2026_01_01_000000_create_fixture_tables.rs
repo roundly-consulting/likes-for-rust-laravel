@@ -13,6 +13,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.id();
             table.string("title").default("post");
             table.timestamps();
+            table.timestamp("deleted_at").nullable();
         })
         .await?;
     tx.schema()

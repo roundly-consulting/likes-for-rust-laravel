@@ -23,7 +23,7 @@
 
 use laravel::db::{self, Builder, Condition, Expr, col};
 use laravel::model::Model;
-use package_toolkit_for_rust_laravel::database::query;
+use package_toolkit_for_rust_laravel::database::{SoftDeletable, query_without_trashed};
 use package_toolkit_for_rust_laravel::reference::ModelRef;
 
 use crate::config::LikesConfig;
@@ -143,11 +143,12 @@ pub fn liked_reaction<M: Model>(actor: Option<&ModelRef>, reaction: Option<&str>
 
 /// The `M` models `actor` actively likes, each once however many reactions it holds (with
 /// `reaction`, only that type) — the PHP `likesOf` / `likedItems`. Chain, paginate or `get()` it.
+/// A trashed `M` is left out ([`SoftDeletable`]), as PHP's `SoftDeletes` scope does.
 ///
 /// # Errors
 ///
 /// For a reaction type outside the allowlist or a non-integer key.
-pub fn liked_items<M: Model>(actor: &ModelRef, reaction: Option<&str>) -> Result<Builder<M>> {
+pub fn liked_items<M: SoftDeletable>(actor: &ModelRef, reaction: Option<&str>) -> Result<Builder<M>> {
     let mut liked = db::table("likes")
         .select(["likes.likeable_id"])
         .filter(col("likes.likeable_type").eq(M::META.morph))
@@ -156,5 +157,5 @@ pub fn liked_items<M: Model>(actor: &ModelRef, reaction: Option<&str>) -> Result
         liked = liked.filter(col("likes.type").eq(reactions::resolve(Some(reaction))?));
     }
     let liked = by_actor(liked, actor)?;
-    Ok(query::<M>().filter(owner::<M>().is_in(liked)))
+    Ok(query_without_trashed::<M>().filter(owner::<M>().is_in(liked)))
 }

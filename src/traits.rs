@@ -115,14 +115,15 @@ pub trait GivesLikes: Model<Key: Into<RefKey>> {
         async move { pending.unlike_many(refs).await }
     }
 
-    /// The `L` models this model actively likes, each once (with `reaction`, only that type).
+    /// The `L` models this model actively likes, each once (with `reaction`, only that type). A
+    /// trashed `L` is left out ([`SoftDeletable`](crate::SoftDeletable)).
     ///
     /// # Errors
     ///
     /// For a reaction type outside the allowlist or a non-integer key.
     fn liked_items<L>(&self, reaction: Option<&str>) -> Result<Builder<L>>
     where
-        L: Model,
+        L: crate::SoftDeletable,
     {
         scopes::liked_items::<L>(&ModelRef::of(self), reaction)
     }

@@ -227,6 +227,29 @@ async fn liked_items_lists_each_liked_model_once(app: Application) -> laravel::R
     Ok(())
 }
 
+/// Q25: a trashed likeable drops out of `liked_items`, as PHP's `morphedByMany` applies the related
+/// model's `SoftDeletes` scope.
+#[laravel::test(app = common::create)]
+async fn liked_items_hides_a_trashed_likeable(app: Application) -> laravel::Result<()> {
+    let _ = &app;
+    let ada = create!(Actor {}).await?;
+    let kept = create!(Post {}).await?;
+    let trashed = create!(Post {}).await?;
+    ada.like(&kept, None).await?;
+    ada.like(&trashed, None).await?;
+    laravel::db::default_connection()?
+        .query(laravel::db::AssertSqlSafe(format!(
+            "update posts set deleted_at = CURRENT_TIMESTAMP where id = {}",
+            trashed.id
+        )))
+        .statement()
+        .await?;
+
+    let posts = ada.liked_items::<Post>(None)?.get().await?;
+    assert_eq!(posts.iter().map(|post| post.id).collect::<Vec<_>>(), vec![kept.id]);
+    Ok(())
+}
+
 #[laravel::test(app = common::create)]
 async fn a_string_key_is_refused(app: Application) -> laravel::Result<()> {
     let _ = &app;
