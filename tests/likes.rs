@@ -270,3 +270,19 @@ async fn the_like_model_reads_its_references(app: Application) -> laravel::Resul
     assert_eq!(made.reaction, "love");
     Ok(())
 }
+
+/// Q28: a ULID `likes.id` is stored lower case, as PHP's `HasUlids` writes it.
+#[cfg(feature = "ulid-ids")]
+#[laravel::test(app = common::create)]
+async fn a_ulid_like_id_is_stored_lower_case(app: Application) -> laravel::Result<()> {
+    let _ = &app;
+    let ada = create!(Actor {}).await?;
+    let post = create!(Post {}).await?;
+    ada.like(&post, None).await?;
+    let stored: Vec<String> = laravel::db::table("likes").select(["id"]).pluck("id").await?;
+    assert_eq!(stored.len(), 1);
+    assert_eq!(stored[0], stored[0].to_lowercase());
+    let row = Like::query().first().await?.expect("the like row");
+    assert_eq!(row.id.to_string(), stored[0]);
+    Ok(())
+}

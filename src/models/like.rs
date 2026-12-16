@@ -13,9 +13,10 @@ compile_error!("enable one of the `ulid-ids` and `uuid-ids` features, not both")
 /// so ordering by key stays oldest first.
 #[cfg(not(any(feature = "ulid-ids", feature = "uuid-ids")))]
 pub type LikeId = i64;
-/// The likes table's own key (the `ulid-ids` feature).
+/// The likes table's own key (the `ulid-ids` feature), bound and stored lower case as PHP's
+/// `HasUlids` writes it.
 #[cfg(feature = "ulid-ids")]
-pub type LikeId = laravel::str::Ulid;
+pub type LikeId = package_toolkit_for_rust_laravel::ulid::LowerUlid;
 /// The likes table's own key (the `uuid-ids` feature).
 #[cfg(feature = "uuid-ids")]
 pub type LikeId = laravel::str::Uuid;

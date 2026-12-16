@@ -122,3 +122,28 @@ async fn chat_review_f1_the_fake_records_the_stored_spelling(app: Application) -
     fake.assert_liked(&respelled(&post), None);
     Ok(())
 }
+
+/// Q28: ULID actor and likeable keys are stored lower case, as PHP's `HasUlids` writes them, so rows
+/// PHP wrote are found however the caller spells the key.
+#[cfg(feature = "ulid-keys")]
+#[laravel::test(app = keyed)]
+async fn ulid_host_keys_are_stored_and_matched_lower_case(_app: Application) -> laravel::Result<()> {
+    let ada = reference("user", 11);
+    let post = reference("post", 12);
+    likes()
+        .await?
+        .like(LikeRequest::new(post.clone()).actor(ada.clone()))
+        .await?;
+    let actors: Vec<String> = laravel::db::table("likes")
+        .select(["actor_id"])
+        .pluck("actor_id")
+        .await?;
+    let likeables: Vec<String> = laravel::db::table("likes")
+        .select(["likeable_id"])
+        .pluck("likeable_id")
+        .await?;
+    assert_eq!(actors, vec![key(11).to_lowercase()]);
+    assert_eq!(likeables, vec![key(12).to_lowercase()]);
+    assert_eq!(likes().await?.count(&respelled(&post), None).await?, 1);
+    Ok(())
+}

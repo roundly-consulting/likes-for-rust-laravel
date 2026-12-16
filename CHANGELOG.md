@@ -31,6 +31,9 @@ All notable changes to `likes-for-rust-laravel` are documented in this file. The
 ### Changed
 
 - Builds on Laravel Rust 0.3 (`laravel-rust = "0.3"`); migrations take 0.3's `Transaction`.
+- With `ulid-keys` / `ulid-ids`, ULIDs are the toolkit's `LowerUlid`: `actor_id`, `likeable_id` and
+  `likes.id` are bound and stored lower case, as PHP's `HasUlids` writes them, so rows the PHP twin
+  wrote match on PostgreSQL and SQLite.
 - `set_actor` / `clear_actor` are async and hold the actor for the current request, command or
   job only; it no longer follows a request into its queued jobs (as in PHP). Outside an
   application context they do nothing instead of panicking.
@@ -48,7 +51,7 @@ All notable changes to `likes-for-rust-laravel` are documented in this file. The
 
 - A trending window past what jiff holds (`LIKES_TRENDING_WINDOW="20000 years"`) no longer panics;
   it counts every reaction as recent.
-- A key written another way (`"5"`, an upper-case UUID, a lower-case ULID) is stored, broadcast and
+- A key written another way (`"5"`, an upper-case UUID or ULID) is stored, broadcast and
   recorded by the fake in its canonical form, and `like_counts` / `liked_states` answer under the
   caller's own reference.
 - A PHP class morph (`App\Models\Post`) broadcasts on a dotted channel (`likes.App.Models.Post.5`) with
