@@ -30,6 +30,7 @@ All notable changes to `likes-for-rust-laravel` are documented in this file. The
 
 ### Changed
 
+- Builds on Laravel Rust 0.3 (`laravel-rust = "0.3"`); migrations take 0.3's `Transaction`.
 - `set_actor` / `clear_actor` are async and hold the actor for the current request, command or
   job only; it no longer follows a request into its queued jobs (as in PHP). Outside an
   application context they do nothing instead of panicking.

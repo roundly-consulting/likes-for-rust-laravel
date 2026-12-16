@@ -2,9 +2,9 @@
 //! `deleted_at`, so the unique index covers soft-deleted rows too: a re-like restores the old row
 //! instead of inserting, and the database refuses a duplicate from a double-click or a retry.
 
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("likes", |table| {
             // The table's own key (`LIKES_PRIMARY_KEY_TYPE`), chosen by the crate features.

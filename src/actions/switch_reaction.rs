@@ -52,9 +52,11 @@ impl SwitchReaction {
         }
 
         let input = data.clone();
-        let changes = db::transaction(async move |_| collapse(&input).await.map_err(laravel::Error::from))
-            .await
-            .map_err(LikesError::lift)?;
+        let changes = Box::pin(db::transaction(async move |_| {
+            collapse(&input).await.map_err(laravel::Error::from)
+        }))
+        .await
+        .map_err(LikesError::lift)?;
 
         for change in changes {
             match change {

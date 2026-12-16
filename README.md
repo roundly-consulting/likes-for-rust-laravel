@@ -26,7 +26,7 @@ The twin of `likes-for-laravel`, sharing its table and wire formats.
 
 ## Installation
 
-Requires Rust 1.99 and Laravel Rust 0.2.
+Requires Rust 1.99 and Laravel Rust 0.3.
 
 ```bash
 cargo add likes-for-rust-laravel

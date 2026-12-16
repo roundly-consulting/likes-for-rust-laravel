@@ -8,8 +8,8 @@
 use std::fmt;
 use std::str::FromStr;
 
+use laravel::db::AssertSqlSafe;
 use laravel::db::Raw;
-use laravel::db::sqlx::AssertSqlSafe;
 use laravel::time::tz::TimeZone;
 use laravel::time::{Span, Timestamp};
 

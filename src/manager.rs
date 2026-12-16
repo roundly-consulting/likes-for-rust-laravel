@@ -43,7 +43,7 @@ impl LikesApi for LikesManager {
     }
 
     async fn react(&self, request: LikeRequest) -> Result<bool, LikesError> {
-        SwitchReaction::new().execute(&Self::data(request).await?).await
+        Box::pin(SwitchReaction::new().execute(&Self::data(request).await?)).await
     }
 
     async fn has(&self, request: LikeRequest) -> Result<bool, LikesError> {
