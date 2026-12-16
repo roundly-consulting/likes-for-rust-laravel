@@ -7,7 +7,7 @@
 
 use laravel::broadcast::{Broadcast, Channel};
 use laravel::event::Event;
-use package_toolkit_for_rust_laravel::reference::ModelRef;
+use package_toolkit_for_rust_laravel::reference::{ModelRef, class_basename as basename};
 use serde_json::{Map, Value, json};
 
 use crate::config::{ChannelType, LikesConfig};
@@ -85,12 +85,6 @@ fn ids(actor: &ModelRef, likeable: &ModelRef, like: &Like) -> Map<String, Value>
     payload.insert("likeable_type".to_owned(), json!(basename(&likeable.kind)));
     payload.insert("likeable_id".to_owned(), json!(likeable.id));
     payload
-}
-
-/// A morph's class basename (`App\Models\User` → `User`), so no PHP class name goes over the
-/// wire; a morph-map alias stays as it is.
-fn basename(morph: &str) -> &str {
-    morph.rsplit('\\').next().unwrap_or(morph)
 }
 
 fn enabled() -> bool {
