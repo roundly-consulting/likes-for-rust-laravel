@@ -15,7 +15,7 @@ pub type HostKey = i64;
 /// An actor's or likeable's key (the `ulid-keys` feature), bound and stored lower case as PHP's
 /// `HasUlids` writes it.
 #[cfg(feature = "ulid-keys")]
-pub type HostKey = package_toolkit_for_rust_laravel::ulid::LowerUlid;
+pub type HostKey = laravel::str::Ulid;
 /// An actor's or likeable's key (the `uuid-keys` feature).
 #[cfg(feature = "uuid-keys")]
 pub type HostKey = laravel::str::Uuid;
@@ -74,8 +74,7 @@ pub(crate) fn random(fake: &mut laravel::model::Faker) -> HostKey {
     }
     #[cfg(feature = "ulid-keys")]
     {
-        let _ = fake;
-        HostKey::generate()
+        fake.ulid()
     }
     #[cfg(feature = "uuid-keys")]
     {

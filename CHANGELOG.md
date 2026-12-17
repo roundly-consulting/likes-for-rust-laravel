@@ -4,6 +4,16 @@ All notable changes to `likes-for-rust-laravel` are documented in this file. The
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Changed
+
+- Builds on Laravel Rust 0.4 (`laravel-rust = "0.4"`) and package-toolkit 0.2.
+- **Breaking:** with `ulid-keys` / `ulid-ids`, `HostKey` and `LikeId` are `laravel::str::Ulid` (the
+  toolkit's `LowerUlid` is gone). They still store and print lower case, as PHP's `HasUlids`.
+- **Breaking:** with `ulid-keys`, a ULID host key spelled in mixed case now reads as that key (the
+  framework parser accepts any case); it used to match no row.
+
 ## 0.1.0 - 2026-12-16
 
 ### Added
