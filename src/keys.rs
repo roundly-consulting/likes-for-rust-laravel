@@ -43,7 +43,15 @@ pub(crate) fn parse(key: &RefKey) -> Option<HostKey> {
             RefKey::String(id) => parse_int_key(id),
         }
     }
-    #[cfg(any(feature = "ulid-keys", feature = "uuid-keys"))]
+    // One case, upper or lower, never mixed: a row answers to two spellings at most.
+    #[cfg(feature = "ulid-keys")]
+    {
+        match key {
+            RefKey::Int(_) => None,
+            RefKey::String(id) => package_toolkit_for_rust_laravel::ulid::parse_one_case(id),
+        }
+    }
+    #[cfg(feature = "uuid-keys")]
     {
         match key {
             RefKey::Int(_) => None,

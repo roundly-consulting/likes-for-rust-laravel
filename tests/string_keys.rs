@@ -147,3 +147,18 @@ async fn ulid_host_keys_are_stored_and_matched_lower_case(_app: Application) -> 
     assert_eq!(likes().await?.count(&respelled(&post), None).await?, 1);
     Ok(())
 }
+
+/// A ULID key is read in one case, upper or lower, never mixed: one row answers to two spellings
+/// at most (Laravel Rust 0.4's parser alone would take `01Hzy…`).
+#[cfg(feature = "ulid-keys")]
+#[laravel::test(app = keyed)]
+async fn a_mixed_case_ulid_key_is_refused(_app: Application) -> laravel::Result<()> {
+    let mixed = ModelRef::new("post", RefKey::String("01Hzy3M5Q8V2N4K6R9T0W1X213".to_owned()));
+    let error = likes()
+        .await?
+        .like(LikeRequest::new(mixed).actor(reference("user", 14)))
+        .await
+        .err();
+    assert!(matches!(error, Some(LikesError::UnsupportedKey(_))), "{error:?}");
+    Ok(())
+}
