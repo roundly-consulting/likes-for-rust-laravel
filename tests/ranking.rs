@@ -142,7 +142,7 @@ async fn trending_without_weights_still_boosts_recent_likes(app: Application) ->
 fn create_override() -> Application {
     common::configure_with(&[(
         "LIKES_TRENDING_DRIVER_EXPRESSIONS",
-        r#"{"sqlite": "SUM(CASE WHEN created_at >= ? THEN 100 ELSE 1 END) + SUM(CASE WHEN created_at < ? THEN 10 ELSE 0 END)", "pgsql": "SUM(CASE WHEN created_at >= ? THEN 100 ELSE 1 END) + SUM(CASE WHEN created_at < ? THEN 10 ELSE 0 END)", "mysql": null}"#,
+        r#"{"sqlite": "SUM(CASE WHEN created_at >= ? THEN 100 ELSE 1 END) + SUM(CASE WHEN created_at < ? THEN 10 ELSE 0 END)", "pgsql": "SUM(CASE WHEN created_at >= ? THEN 100 ELSE 1 END) + SUM(CASE WHEN created_at < ? THEN 10 ELSE 0 END)", "mysql": "SUM(CASE WHEN created_at >= ? THEN 100 ELSE 1 END) + SUM(CASE WHEN created_at < ? THEN 10 ELSE 0 END)", "sqlsrv": null}"#,
     )])
     .create()
 }
